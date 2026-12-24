@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un trineo para mi niña 🎄</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0d1b3d;font-family:Quicksand,sans-serif}
+canvas{display:block;touch-action:none}
+.capa{position:fixed;inset:0;display:flex;background:rgba(6,12,32,.75);padding:18px;overflow:auto}
+.caja{margin:auto;width:100%;max-width:420px;background:#fff8ec;color:#3b1d25;border:6px double #b3263e;border-radius:18px;padding:26px 22px;text-align:center;line-height:1.7}
+h1{font-family:'Mountains of Christmas',cursive;color:#b3263e;font-size:2rem;line-height:1.2;margin-bottom:12px}
+button{margin-top:18px;background:#1f6b4a;color:#fff;border:0;border-radius:30px;padding:13px 28px;font:700 1rem Quicksand,sans-serif;cursor:pointer}
+img{width:100%;border-radius:12px;margin-bottom:14px;border:4px solid #e3b23c}
+p{margin-bottom:12px}
+.oculto{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="capa" id="capa"><div class="caja" id="caja">
+  <h1>Feliz Navidad, mi niña hermosa</h1>
+  <p>Se me regaron unos regalos por el cielo y cada uno trae una promesa para ti. Con mucho cariño, te invito a deslizar el trineo con tu dedo para recibirlas todas.</p>
+  <button id="btn">Subirme al trineo 🛷</button>
+</div></div>
+
+<script>
+const promesas = [
+  ["Prometo amarte","En tus días bonitos y también en los difíciles. Te amo por todo lo que eres, papita."],
+  ["Prometo serte fiel","Mi corazón ya tiene dueña. Deseo que conmigo puedas sentirte tranquila y segura."],
+  ["Prometo cuidarte con cariño","Con respeto, con detalles y con paciencia. Que nunca te falte un abrazo mío."],
+  ["Prometo que seremos equipo","Tú y yo del mismo lado. Si algo pasa, lo hablamos y lo resolvemos juntos."],
+  ["Prometo escucharte","Quiero entenderte de verdad, no solo responderte."],
+  ["Todo va a estar bien","Aunque a veces cueste verlo, vamos a salir adelante. No estás sola, me tienes a mí."]
+];
+const c = document.getElementById('c'), x = c.getContext('2d');
+const capa = document.getElementById('capa'), caja = document.getElementById('caja');
+let W, H, n = 0, jugando = false, t = 0, antes = 0;
+let trineo = {x:80, y:300}, meta = {x:80, y:300}, regalo;
+let nieve = [];
+
+function medir(){
+  const d = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  c.width = W*d; c.height = H*d;
+  c.style.width = W+'px'; c.style.height = H+'px';
+  x.setTransform(d,0,0,d,0,0);
+  nieve = Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.5+.5}));
+}
+addEventListener('resize', medir); medir();
+trineo.y = meta.y = H/2;
+
+function nuevoRegalo(){
+  regalo = {x:W+60, y:100+Math.random()*(H-220), base:0};
+  regalo.base = regalo.y;
+}
+function mover(e){ meta.x = e.clientX; meta.y = e.clientY - 40; }
+c.addEventListener('pointerdown', mover);
+c.addEventListener('pointermove', mover);
+addEventListener('keydown', e=>{
+  const s = 45;
+  if(e.key==='ArrowUp') meta.y-=s;
+  if(e.key==='ArrowDown') meta.y+=s;
+  if(e.key==='ArrowLeft') meta.x-=s;
+  if(e.key==='ArrowRight') meta.x+=s;
+});
+
+function emoji(txt, px, py, tam, voltear){
+  x.save(); x.translate(px,py);
+  if(voltear) x.scale(-1,1);
+  x.font = tam+'px serif'; x.textAlign='center'; x.textBaseline='middle';
+  x.fillStyle='#fff'; x.fillText(txt,0,0); x.restore();
+}
+
+function fondo(dt){
+  const g = x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0d1b3d'); g.addColorStop(1,'#35457a');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  emoji('🌕', W-50, 100, 46);
+  x.fillStyle='#fff';
+  nieve.forEach(f=>{
+    f.y += f.r*18*dt; f.x -= 25*dt;
+    if(f.y>H) f.y=0;
+    if(f.x<0) f.x=W;
+    x.beginPath(); x.arc(f.x,f.y,f.r,0,7); x.fill();
+  });
+  // pueblito que va pasando
+  for(let i=-1;i<W/90+1;i++){
+    const px = i*90 - (t*30)%90;
+    x.fillStyle='#0a1430'; x.fillRect(px+12,H-55,55,55);
+    x.beginPath(); x.moveTo(px+4,H-55); x.lineTo(px+40,H-85); x.lineTo(px+75,H-55); x.fill();
+    x.fillStyle='#ffd36b'; x.fillRect(px+32,H-38,14,14);
+  }
+}
+
+function cuadro(ms){
+  const dt = Math.min((ms-antes)/1000, .05); antes = ms; t += dt;
+  fondo(dt);
+  trineo.x += (Math.max(70,Math.min(W-70,meta.x))-trineo.x)*.12;
+  trineo.y += (Math.max(70,Math.min(H-90,meta.y))-trineo.y)*.12;
+  const flota = Math.sin(t*3)*4;
+  emoji('🛷', trineo.x-22, trineo.y+flota+6, 50);
+  emoji('🎅', trineo.x-24, trineo.y+flota-22, 30);
+  emoji('🦌', trineo.x+36, trineo.y+flota-6, 42, true);
+
+  if(jugando){
+    const ultimo = n === promesas.length;
+    regalo.x -= (ultimo?90:140)*dt;
+    regalo.y = regalo.base + Math.sin(t*2)*30;
+    if(regalo.x < -60) nuevoRegalo();
+    if(ultimo){
+      x.shadowColor='#ffd36b'; x.shadowBlur=35;
+    }
+    emoji('🎁', regalo.x, regalo.y, ultimo?84:46);
+    x.shadowBlur=0;
+    if(Math.hypot(regalo.x-trineo.x, regalo.y-trineo.y) < (ultimo?80:60)) atrapar();
+    x.fillStyle='#fff'; x.font='700 16px Quicksand'; x.textAlign='center';
+    x.fillText(ultimo ? '✨ Atrapa el regalo más grande ✨' : 'Promesas atrapadas: '+n+' de '+promesas.length, W/2, 34);
+  }
+  requestAnimationFrame(cuadro);
+}
+
+function mostrar(html, texto, accion){
+  jugando = false;
+  caja.innerHTML = html + '<button id="btn">'+texto+'</button>';
+  capa.classList.remove('oculto'); capa.scrollTop = 0;
+  document.getElementById('btn').onclick = accion;
+}
+function seguir(){
+  capa.classList.add('oculto');
+  meta = {x:80, y:H/2};
+  nuevoRegalo(); jugando = true;
+}
+function atrapar(){
+  if(n < promesas.length){
+    const p = promesas[n++];
+    mostrar('<h1>'+p[0]+'</h1><p>'+p[1]+'</p>', 'Seguir volando', seguir);
+  } else carta();
+}
+function carta(){
+  mostrar(`
+  <img src="foto.jpg" alt="Nosotros" onerror="this.remove()">
+  <h1>Para mi papita</h1>
+  <p>Mi niña hermosa, en esta Navidad quería darte algo que no se rompe ni se gasta: mi amor y estas promesas.</p>
+  <p>Sé que no todo es perfecto, pero quiero seguir construyendo contigo, respetándote, cuidándote y creciendo juntos. Gracias por cada momento, por tu cariño y por estar.</p>
+  <p>Que Dios te bendiga, te cuide y llene de paz tu corazón, y que nos ayude a mantenernos unidos. Todo va a estar bien.</p>
+  <p><b>Feliz Navidad. Te amo muchísimo.<br>De parte de tu Emanuel ❤️</b></p>`,
+  'Volver a volar', ()=>{ n=0; seguir(); });
+}
+document.getElementById('btn').onclick = seguir;
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>
